@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
+
+# Models that require the Responses API and do not accept a temperature parameter.
+_RESPONSES_API_PATTERN = re.compile(r"^(gpt-5|o1|o3|o4)(-|$)", re.IGNORECASE)
 
 from autopt.config.schema import AppConfig
 from autopt.models.registry import ModelSpec
@@ -87,6 +91,13 @@ def build_chat_model(model: ModelSpec, config: AppConfig) -> Any:
         raise RuntimeError(
             "langchain_openai is required for OpenAI-compatible models."
         ) from exc
+
+    if _RESPONSES_API_PATTERN.match(payload.model_name):
+        return ChatOpenAI(
+            model=payload.model_name,
+            openai_api_key=payload.api_key,
+            use_responses_api=True,
+        )
 
     return ChatOpenAI(
         temperature=payload.temperature,

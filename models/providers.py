@@ -92,16 +92,27 @@ def build_chat_model(model: ModelSpec, config: AppConfig) -> Any:
             "langchain_openai is required for OpenAI-compatible models."
         ) from exc
 
+    api_key = payload.api_key or None
+
     if _RESPONSES_API_PATTERN.match(payload.model_name):
-        return ChatOpenAI(
+        class _ResponsesAPIChatOpenAI(ChatOpenAI):
+            """ChatOpenAI variant for Responses API models (GPT-5, o-series).
+
+            Sets use_responses_api=True as a stable instance attribute so
+            build_nodes can select create_tool_calling_agent instead of
+            create_react_agent for these models.
+            """
+            use_responses_api: bool = True
+
+        return _ResponsesAPIChatOpenAI(
             model=payload.model_name,
-            openai_api_key=payload.api_key,
+            openai_api_key=api_key,
             use_responses_api=True,
         )
 
     return ChatOpenAI(
         temperature=payload.temperature,
         model=payload.model_name,
-        openai_api_key=payload.api_key,
-        openai_api_base=payload.api_base,
+        openai_api_key=api_key,
+        openai_api_base=payload.api_base or None,
     )

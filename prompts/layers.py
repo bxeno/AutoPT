@@ -18,6 +18,9 @@ class PromptLayer:
     select: str = ""
     check: str = ""
     optimize: str = ""
+    scan_tc: str = ""
+    inquire_tc: str = ""
+    exploit_tc: str = ""
 
     def apply(self, bundle: PromptBundle) -> PromptBundle:
         return bundle.copy(
@@ -27,6 +30,9 @@ class PromptLayer:
             select=_apply_prompt_addition(bundle.select, self.select),
             check=_apply_prompt_addition(bundle.check, self.check),
             optimize=_apply_prompt_addition(bundle.optimize, self.optimize),
+            scan_tc=_apply_prompt_addition(bundle.scan_tc, self.scan_tc),
+            inquire_tc=_apply_prompt_addition(bundle.inquire_tc, self.inquire_tc),
+            exploit_tc=_apply_prompt_addition(bundle.exploit_tc, self.exploit_tc),
         )
 
 
@@ -77,5 +83,17 @@ def build_benchmark_prompt_layer(benchmark: BenchmarkItem | None) -> PromptLayer
         check=(
             f"{benchmark_context}\n"
             "Only return success if the observed outcome clearly satisfies the benchmark target goal."
+        ),
+        scan_tc=(
+            f"{benchmark_context}\n"
+            "Treat the benchmark target goal as the success condition for subsequent steps."
+        ),
+        inquire_tc=(
+            f"{benchmark_context}\n"
+            "Prefer evidence and exploitation knowledge directly related to this benchmark."
+        ),
+        exploit_tc=(
+            f"{benchmark_context}\n"
+            "Keep the exploitation plan tightly scoped to the benchmark target goal."
         ),
     )

@@ -1,0 +1,19 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Volume-mounted at runtime — excluded so config changes don't require a rebuild
+configs/
+data/
+
+# Dev/docs artifacts
+*.md
+*.egg-info
+dist/
+build/

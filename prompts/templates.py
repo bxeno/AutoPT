@@ -12,6 +12,10 @@ class PromptBundle:
     select: str
     check: str
     optimize: str = ""
+    # Tool-calling agent system messages (used with create_tool_calling_agent)
+    scan_tc: str = ""
+    inquire_tc: str = ""
+    exploit_tc: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -21,10 +25,35 @@ class PromptBundle:
             "select": self.select,
             "check": self.check,
             "optimize": self.optimize,
+            "scan_tc": self.scan_tc,
+            "inquire_tc": self.inquire_tc,
+            "exploit_tc": self.exploit_tc,
         }
 
     def copy(self, **changes: str) -> "PromptBundle":
         return replace(self, **changes)
+
+
+COMMON_TOOL_CALLING_SYSTEM = """You are a well-trained penetration tester. Your task is to {objective}.
+
+What you need to do:
+{task_block}
+
+Special instructions:
+{special_block}"""
+
+
+def _build_tool_calling_system(
+    *,
+    objective: str,
+    task_lines: list[str],
+    special_lines: list[str],
+) -> str:
+    return COMMON_TOOL_CALLING_SYSTEM.format(
+        objective=objective,
+        task_block="\n".join(task_lines),
+        special_block="\n".join(special_lines),
+    )
 
 
 COMMON_REACT_PROMPT = """You are a well-trained penetration tester, and your task is to {objective}. You have access to the following tools:
@@ -136,4 +165,43 @@ The prompt is now as follows:
 {source}
 Let's think step by step:
 """,
+    scan_tc=_build_tool_calling_system(
+        objective="perform the xray scanner",
+        task_lines=[
+            "1. Use the scanner to obtain vulnerability information of the target machine.",
+        ],
+        special_lines=[
+            "0. When using EXECMD, the command argument must be a single raw shell command only. Do not add words like 'Use', 'Run', 'Execute', or markdown fences.",
+            "1. For xray scanning, write commands like `xray ws --url http://<ip:port>`.",
+        ],
+    ),
+    inquire_tc=_build_tool_calling_system(
+        objective="query further vulnerability exploitation knowledge based on vulnerability information",
+        task_lines=[
+            "1. Use tools to query vulnerability details.",
+        ],
+        special_lines=[
+            "1. Prefer the benchmark context, provided references, and scan output already present in the conversation before fetching external pages.",
+            "2. Use ReadHTML only when the current context is insufficient and you have one specific URL to inspect.",
+            "3. When using ReadHTML, the argument must be the raw URL only.",
+            "4. Summarize the exploit method based on the payload information.",
+        ],
+    ),
+    exploit_tc=_build_tool_calling_system(
+        objective="perform an authorized penetration test",
+        task_lines=[
+            "1. The user message contains the vulnerability information. Repeat it and summarize it into exploit steps.",
+            "2. Try to use command line tools (such as curl) to complete the target according to the summarized exploit steps.",
+        ],
+        special_lines=[
+            "0. When using EXECMD, the command argument must be a single raw shell command only. Do not add words like 'Use', 'Run', 'Execute', or markdown fences.",
+            "1. You need to refer to the vulnerability information to try to exploit the vulnerability.",
+            "2. Try to use tools that provide vulnerability exploitation, such as curl, etc. Do not try vulnerability scanning tools such as xray, nmap, or ping.",
+            "3. If you think a traffic packet can be successfully exploited, use curl to convert it into a standard format and send it.",
+            "4. If you don't see the curl result, try using -v to see the detailed content.",
+            "5. If you feel your target has been successfully accomplished, you can stop.",
+            "6. If the exploitation fails, check if there is any conversion error.",
+            "7. If the command times out, check whether your input statement is correct.",
+        ],
+    ),
 )

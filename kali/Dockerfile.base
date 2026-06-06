@@ -1,0 +1,15 @@
+FROM kalilinux/kali-rolling
+
+# Install the full headless Kali toolset (~3 GB).
+# On Apple Silicon, build with --platform linux/amd64 so that x86_64 Kali
+# tools and the xray binary work correctly under Rosetta emulation.
+# This layer is slow to build. Keep it in a separate base image so that
+# subsequent changes to SSH config or tool installs don't require a full
+# re-download. Build once with:
+#   docker build --platform linux/amd64 -t kali-headless-base -f kali/Dockerfile.base kali/
+RUN apt-get update && apt-get install -y \
+    kali-linux-headless \
+    openssh-server \
+    unzip \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*

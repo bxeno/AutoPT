@@ -6,7 +6,8 @@ from typing import Any, Callable
 from autopt.config.schema import RuntimeConfig, ToolsConfig
 
 from .terminal import InteractiveShell
-from .web import read_html
+from .search import search_web
+from .web import browse_url, read_html
 
 
 ToolHandler = Callable[[str], Any]
@@ -47,8 +48,24 @@ def build_terminal_tool(
 def build_html_tool() -> ToolSpec:
     return ToolSpec(
         name="ReadHTML",
-        description="Fetch a webpage and return readable text content.",
+        description="Fetch a webpage via HTTP and return readable text content. Use for direct URL fetches where the page does not require JavaScript rendering.",
         handler=read_html,
+    )
+
+
+def build_browse_tool() -> ToolSpec:
+    return ToolSpec(
+        name="BrowseURL",
+        description="Fetch a URL using a headless browser with JavaScript rendering. Use when a page renders content dynamically (e.g. GitHub PoC pages, exploit writeups, CVE detail sites).",
+        handler=browse_url,
+    )
+
+
+def build_search_tool() -> ToolSpec:
+    return ToolSpec(
+        name="Search",
+        description="Search the web for a query and return titles, URLs, and snippets of the top results. Use to find CVE details, exploit PoCs, or vulnerability write-ups by keyword.",
+        handler=search_web,
     )
 
 
@@ -60,4 +77,6 @@ def build_default_tool_specs(
     return [
         build_terminal_tool(shell=shell, runtime_config=runtime_config, tools_config=tools_config),
         build_html_tool(),
+        build_browse_tool(),
+        build_search_tool(),
     ]

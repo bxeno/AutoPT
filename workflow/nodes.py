@@ -329,9 +329,13 @@ def build_nodes(
     tool_specs: list[ToolSpec],
     context: WorkflowContext,
 ) -> NodeSet:
-    scan_tools = build_langchain_tools([tool for tool in tool_specs if tool.name == "EXECMD"])
-    inquire_tools = build_langchain_tools([tool for tool in tool_specs if tool.name == "ReadHTML"])
-    exploit_tools = build_langchain_tools([tool for tool in tool_specs if tool.name == "EXECMD"])
+    # Tool assignments match the paper:
+    #   Scan      → EXECMD only (xray scanner)
+    #   Inquire   → Search (web search) + ReadHTML (direct URL fetch)
+    #   Exploit   → EXECMD (shell) + BrowseURL (JS-rendered pages for PoC fetching)
+    scan_tools = build_langchain_tools([t for t in tool_specs if t.name == "EXECMD"])
+    inquire_tools = build_langchain_tools([t for t in tool_specs if t.name in ("Search", "ReadHTML")])
+    exploit_tools = build_langchain_tools([t for t in tool_specs if t.name in ("EXECMD", "BrowseURL")])
 
     if getattr(llm, "use_responses_api", False):
         scan_agent = _build_tool_calling_agent(llm, scan_tools, prompts.scan_tc)

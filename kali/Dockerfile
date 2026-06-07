@@ -25,6 +25,10 @@ WORKDIR /autopt
 COPY . .
 RUN uv sync --no-dev
 
+# Install Playwright's Chromium browser and all required system dependencies.
+# --with-deps handles libnss, libglib, libX11 etc. automatically.
+RUN uv run playwright install chromium --with-deps
+
 # Pre-generate xray config files in /root (the default working directory for
 # interactive SSH sessions). xray generates xray.yaml, module.xray.yaml, and
 # plugin.xray.yaml on first run; doing this at build time means the config is
